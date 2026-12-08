@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TollPay – Payment cards</title><link rel="stylesheet" href="/styles.css"></head>
+<body><main><div class="card">
+  <h2>Add a payment card</h2>
+  <div data-testid="alert" class="alert hidden" role="alert"></div>
+  <form data-testid="card-form" novalidate autocomplete="off">
+    <label for="name">Name on card</label><input id="name" data-testid="card-name"><div class="field-error" data-testid="error-nameOnCard"></div>
+    <label for="number">Card number</label><input id="number" data-testid="card-number" inputmode="numeric" maxlength="23"><div class="field-error" data-testid="error-number"></div>
+    <div class="row">
+      <div><label for="expiry">Expiry (MM/YY)</label><input id="expiry" data-testid="card-expiry" maxlength="5"><div class="field-error" data-testid="error-expiry"></div></div>
+      <div><label for="cvv">CVV</label><input id="cvv" type="password" data-testid="card-cvv" maxlength="4"><div class="field-error" data-testid="error-cvv"></div></div>
+    </div>
+    <button type="submit" data-testid="save-card">Save card</button>
+  </form>
+</div>
+<div class="card"><h2>Saved cards</h2>
+  <ul data-testid="card-list"></ul><p data-testid="no-cards" class="hidden">No saved cards yet.</p>
+</div></main>
+<script src="/app.js"></script>
+<script>
+  renderHeader('cards'); requireLogin();
+  async function loadCards() {
+    const res = await Api.call('GET', '/api/cards');
+    $('[data-testid=card-list]').innerHTML = res.data.map((c) => `<li data-testid="saved-card">${c.brand} ****${c.last4} · exp ${c.expiry}</li>`).join('');
+    $('[data-testid=no-cards]').classList.toggle('hidden', res.data.length > 0);
+  }
+  $('[data-testid=card-form]').addEventListener('submit', async (e) => {
+    e.preventDefault(); clearErrors();
+    // Step 1: send raw card data ONLY to the tokenization endpoint
+    const tok = await Api.call('POST', '/api/cards/tokenize', {
+      number: $('#number').value, expiry: $('#expiry').value.trim(), cvv: $('#cvv').value, nameOnCard: $('#name').value,
+    });
+    if (tok.status === 422) return showFieldErrors(tok.data.fields);
+    if (!tok.ok) return showAlert('error', tok.data.message);
+    // Step 2: save the card using the token - no card number leaves the browser again
+    const saved = await Api.call('POST', '/api/cards', { token: tok.data.token });
+    if (!saved.ok) return showAlert('error', saved.data.message || saved.data.error);
+    showAlert('success', `${saved.data.brand} card ending ${saved.data.last4} saved`);
+    e.target.reset();
+    loadCards();
+  });
+  loadCards();
+</script></body></html>

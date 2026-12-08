@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TollPay – Pay a violation</title><link rel="stylesheet" href="/styles.css"></head>
+<body><main><div class="card">
+  <h2>Look up a violation</h2>
+  <div data-testid="alert" class="alert hidden" role="alert"></div>
+  <form data-testid="lookup-form" novalidate>
+    <div class="row">
+      <div><label for="vnum">Violation number</label><input id="vnum" data-testid="violation-number" placeholder="V-2026-0001"></div>
+      <div><label for="plate">License plate</label><input id="plate" data-testid="plate"></div>
+    </div>
+    <button type="submit" data-testid="lookup">Find violation</button>
+  </form>
+</div>
+<div class="card hidden" data-testid="violation-details">
+  <h2>Violation <span data-testid="v-number"></span> <span class="badge" data-testid="v-status"></span></h2>
+  <p><span data-testid="v-plaza"></span> · due <span data-testid="v-due"></span></p>
+  <table class="summary">
+    <tr><td>Toll</td><td data-testid="v-toll"></td></tr>
+    <tr><td>Admin fee</td><td data-testid="v-admin-fee"></td></tr>
+    <tr data-testid="v-late-row"><td>Late fee</td><td data-testid="v-late-fee"></td></tr>
+    <tr><td><strong>Total due</strong></td><td><strong data-testid="v-total"></strong></td></tr>
+  </table>
+  <div data-testid="pay-section">
+    <label for="card">Pay with</label><select id="card" data-testid="card-select"></select>
+    <button data-testid="pay-violation">Pay violation</button>
+  </div>
+  <p class="hidden" data-testid="v-receipt">Paid. Receipt <strong data-testid="v-receipt-number"></strong></p>
+</div></main>
+<script src="/app.js"></script>
+<script>
+  renderHeader('violations'); requireLogin();
+  let current;
+  function render(v) {
+    current = v;
+    $('[data-testid=violation-details]').classList.remove('hidden');
+    $('[data-testid=v-number]').textContent = v.number;
+    const status = v.overdue ? 'OVERDUE' : v.status;
+    $('[data-testid=v-status]').textContent = status; $('[data-testid=v-status]').className = `badge ${status}`;
+    $('[data-testid=v-plaza]').textContent = v.plaza; $('[data-testid=v-due]').textContent = v.dueDate;
+    $('[data-testid=v-toll]').textContent = usd(v.toll); $('[data-testid=v-admin-fee]').textContent = usd(v.adminFee);
+    $('[data-testid=v-late-fee]').textContent = usd(v.lateFee);
+    $('[data-testid=v-late-row]').classList.toggle('hidden', !v.overdue);
+    $('[data-testid=v-total]').textContent = usd(v.total);
+    $('[data-testid=pay-section]').classList.toggle('hidden', v.status === 'PAID');
+    $('[data-testid=v-receipt]').classList.add('hidden');
+  }
+  $('[data-testid=lookup-form]').addEventListener('submit', async (e) => {
+    e.preventDefault(); clearErrors();
+    $('[data-testid=violation-details]').classList.add('hidden');
+    const res = await Api.call('POST', '/api/violations/lookup', { violationNumber: $('#vnum').value, plate: $('#plate').value });
+    if (!res.ok) return showAlert('error', res.data.message);
+    render(res.data);
+  });
+  $('[data-testid=pay-violation]').addEventListener('click', async () => {
+    clearErrors();
+    if (!$('#card').value) return showAlert('error', 'Select a card');
+    const res = await Api.call('POST', `/api/violations/${current.number}/pay`, { cardToken: $('#card').value });
+    if (!res.ok) return showAlert('error', res.data.message);
+    showAlert('success', 'Violation paid');
+    $('[data-testid=pay-section]').classList.add('hidden');
+    $('[data-testid=v-receipt]').classList.remove('hidden');
+    $('[data-testid=v-receipt-number]').textContent = res.data.receiptNo;
+    $('[data-testid=v-status]').textContent = 'PAID'; $('[data-testid=v-status]').className = 'badge PAID';
+  });
+  loadCardOptions($('#card'));
+</script></body></html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TollPay – Sign in</title><link rel="stylesheet" href="/styles.css"></head>
+<body><main style="max-width:420px"><div class="card">
+  <h2>Sign in to TollPay</h2>
+  <div data-testid="alert" class="alert hidden" role="alert"></div>
+  <form data-testid="login-form" novalidate>
+    <label for="email">Email</label><input id="email" type="email" data-testid="email">
+    <label for="password">Password</label><input id="password" type="password" data-testid="password">
+    <button type="submit" data-testid="login-submit">Sign in</button>
+  </form>
+  <p style="font-size:12px;color:#6b7785">Demo: driver@toll.demo / Toll@123</p>
+</div></main>
+<script src="/app.js"></script>
+<script>
+  $('[data-testid=login-form]').addEventListener('submit', async (e) => {
+    e.preventDefault(); clearErrors();
+    const res = await Api.call('POST', '/api/auth/login', { email: $('#email').value.trim(), password: $('#password').value });
+    if (!res.ok) return showAlert('error', res.data.message);
+    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('user', JSON.stringify(res.data.user));
+    location.href = '/tolls.html';
+  });
+</script></body></html>

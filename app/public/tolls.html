@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TollPay – My tolls</title><link rel="stylesheet" href="/styles.css"></head>
+<body><main><div class="card">
+  <h2>Unpaid tolls</h2>
+  <div data-testid="alert" class="alert hidden" role="alert"></div>
+  <table data-testid="toll-table">
+    <thead><tr><th><input type="checkbox" data-testid="select-all" aria-label="Select all"></th><th>Toll ID</th><th>Plate</th><th>Plaza</th><th>Date</th><th>Amount</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p data-testid="no-tolls" class="hidden">You have no unpaid tolls. 🎉</p>
+  <div class="row" style="align-items:flex-end">
+    <div><label for="card">Pay with</label><select id="card" data-testid="card-select"></select></div>
+    <div><p>Selected: <strong data-testid="selected-count">0</strong> · Total: <strong data-testid="selected-total">$0.00</strong></p></div>
+  </div>
+  <button data-testid="pay-tolls" disabled>Pay selected tolls</button>
+</div>
+<div class="card hidden" data-testid="receipt">
+  <h2>Payment receipt</h2>
+  <p>Receipt #: <strong data-testid="receipt-number"></strong></p>
+  <p>Amount: <strong data-testid="receipt-total"></strong> charged to <strong data-testid="receipt-card"></strong></p>
+  <p>Tolls: <span data-testid="receipt-items"></span></p>
+</div></main>
+<script src="/app.js"></script>
+<script>
+  renderHeader('tolls'); requireLogin();
+  let tolls = [];
+  function selectedIds() { return [...document.querySelectorAll('[data-testid=toll-checkbox]:checked')].map((c) => c.value); }
+  function updateSummary() {
+    const ids = selectedIds();
+    const total = tolls.filter((t) => ids.includes(t.id)).reduce((s, t) => s + t.amount, 0);
+    $('[data-testid=selected-count]').textContent = ids.length;
+    $('[data-testid=selected-total]').textContent = usd(total);
+    $('[data-testid=pay-tolls]').disabled = ids.length === 0 || !$('#card').value;
+  }
+  async function load() {
+    const res = await Api.call('GET', '/api/tolls?status=UNPAID');
+    tolls = res.data;
+    $('[data-testid=toll-table] tbody').innerHTML = tolls.map((t) => `
+      <tr data-testid="toll-row" data-id="${t.id}">
+        <td><input type="checkbox" data-testid="toll-checkbox" value="${t.id}" aria-label="Select ${t.id}"></td>
+        <td data-testid="toll-id">${t.id}</td><td>${t.plate}</td><td data-testid="toll-plaza">${t.plaza}</td>
+        <td>${t.date}</td><td data-testid="toll-amount">${usd(t.amount)}</td></tr>`).join('');
+    $('[data-testid=no-tolls]').classList.toggle('hidden', tolls.length > 0);
+    $('[data-testid=select-all]').checked = false;
+    updateSummary();
+  }
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-testid=select-all]')) document.querySelectorAll('[data-testid=toll-checkbox]').forEach((c) => { c.checked = e.target.checked; });
+    updateSummary();
+  });
+  $('[data-testid=pay-tolls]').addEventListener('click', async () => {
+    clearErrors();
+    const res = await Api.call('POST', '/api/tolls/pay', { tollIds: selectedIds(), cardToken: $('#card').value });
+    if (!res.ok) return showAlert('error', res.data.message);
+    $('[data-testid=receipt]').classList.remove('hidden');
+    $('[data-testid=receipt-number]').textContent = res.data.receiptNo;
+    $('[data-testid=receipt-total]').textContent = usd(res.data.total);
+    $('[data-testid=receipt-card]').textContent = res.data.card;
+    $('[data-testid=receipt-items]').textContent = res.data.items.join(', ');
+    showAlert('success', 'Payment successful');
+    load();
+  });
+  loadCardOptions($('#card')).then(load);
+</script></body></html>

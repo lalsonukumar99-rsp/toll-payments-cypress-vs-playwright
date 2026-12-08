@@ -1,0 +1,30 @@
+{
+  "name": "toll-payments-cypress-vs-playwright",
+  "version": "1.0.0",
+  "description": "The same toll-payment scenarios automated in both Cypress and Playwright (JavaScript), against a bundled demo tolling app with card tokenization and violation payments.",
+  "author": "lalsonukumar99-rsp",
+  "license": "MIT",
+  "scripts": {
+    "start:app": "node app/src/server.js",
+    "test:cypress": "start-server-and-test start:app http://localhost:4000/api/health cy:run",
+    "cy:run": "cypress run",
+    "cy:open": "cypress open",
+    "test:playwright": "playwright test",
+    "pw:ui": "playwright test --ui",
+    "pw:report": "playwright show-report playwright-report",
+    "test": "npm run test:cypress && npm run test:playwright",
+    "lint": "eslint ."
+  },
+  "dependencies": { "express": "^5.1.0" },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.55.0",
+    "cypress": "^14.5.0",
+    "cypress-mochawesome-reporter": "^3.8.2",
+    "eslint": "^9.0.0",
+    "eslint-plugin-cypress": "^5.1.0",
+    "eslint-plugin-playwright": "^2.2.0",
+    "globals": "^16.0.0",
+    "start-server-and-test": "^2.0.12"
+  }
+}

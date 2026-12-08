@@ -1,0 +1,27 @@
+{
+  "user": { "email": "driver@toll.demo", "password": "Toll@123", "name": "Demo Driver" },
+  "cards": {
+    "visa": { "nameOnCard": "Demo Driver", "number": "4242 4242 4242 4242", "expiry": "12/30", "cvv": "123", "brand": "VISA", "last4": "4242" },
+    "mastercard": { "nameOnCard": "Demo Driver", "number": "5555555555554444", "expiry": "11/29", "cvv": "321", "brand": "MASTERCARD", "last4": "4444" },
+    "amex": { "nameOnCard": "Demo Driver", "number": "378282246310005", "expiry": "10/31", "cvv": "1234", "brand": "AMEX", "last4": "0005" },
+    "declined": { "nameOnCard": "Decline Test", "number": "4000000000000002", "expiry": "12/30", "cvv": "123", "brand": "VISA", "last4": "0002" }
+  },
+  "invalidCards": [
+    { "case": "fails Luhn check", "card": { "nameOnCard": "A B", "number": "4242424242424241", "expiry": "12/30", "cvv": "123" }, "field": "number", "error": "Enter a valid card number" },
+    { "case": "expired card", "card": { "nameOnCard": "A B", "number": "4242424242424242", "expiry": "01/20", "cvv": "123" }, "field": "expiry", "error": "Card is expired or date is invalid" },
+    { "case": "invalid month", "card": { "nameOnCard": "A B", "number": "4242424242424242", "expiry": "13/30", "cvv": "123" }, "field": "expiry", "error": "Card is expired or date is invalid" },
+    { "case": "Amex needs 4-digit CVV", "card": { "nameOnCard": "A B", "number": "378282246310005", "expiry": "12/30", "cvv": "123" }, "field": "cvv", "error": "CVV must be 4 digits" },
+    { "case": "missing name", "card": { "nameOnCard": "", "number": "4242424242424242", "expiry": "12/30", "cvv": "123" }, "field": "nameOnCard", "error": "Enter the name on the card" }
+  ],
+  "tolls": {
+    "unpaidCount": 5,
+    "unpaidTotal": 39.80,
+    "payTwo": { "ids": ["T1004", "T1002"], "total": 19.40 }
+  },
+  "violations": {
+    "onTime": { "number": "V-2026-0001", "plate": "7ABC123", "toll": 8.75, "adminFee": 5.00, "total": 13.75 },
+    "overdue": { "number": "V-2026-0002", "plate": "8XYZ789", "toll": 6.10, "adminFee": 5.00, "lateFee": 25.00, "total": 36.10 },
+    "alreadyPaid": { "number": "V-2026-0003", "plate": "7ABC123" },
+    "wrongPlate": { "number": "V-2026-0001", "plate": "0WRONG0" }
+  }
+}
